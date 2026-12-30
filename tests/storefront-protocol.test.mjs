@@ -64,10 +64,11 @@ test('storefront MCP：initialize / ping / GET 405 / tools/list 不暴露管理�
     const names = listed.body.result.tools.map((t) => t.name)
     assert.ok(names.includes('search_catalog'))
     assert.ok(names.includes('create_order'))
-    // 绝不暴露资金出账与管理员仲裁动作
+    // 绝不暴露资金出账、管理员仲裁与卖方锁价动作
     assert.equal(names.includes('issue_refund'), false)
     assert.equal(names.includes('confirm_bank_transfer'), false)
     assert.equal(names.includes('arbitrate_dispute'), false)
+    assert.equal(names.includes('bind_quote'), false)
   } finally {
     cleanup()
   }
@@ -134,10 +135,18 @@ test('storefront MCP & UTP REST：读公开、写 fail-closed 要求 DSH_MERCHAN
     assert.equal(created.body.order.channel, 'agent')
     assert.equal(created.body.order.buyer.national_agent_id, '1.2.156.3088.1.1.34C2.478BDF.3GF546.0PQT')
 
-    // 通过 UTP 查询订单
+    // 订单查询需 Bearer 鉴权（防未授权泄露买家 PII）；带密钥后返回脱敏数据
+    const unauthQuery = await utp({
+      path: '/purchase/query',
+      method: 'GET',
+      query: { order_id: created.body.order.order_id },
+    })
+    assert.equal(unauthQuery.status, 401)
+
     const queried = await utp({
       path: '/purchase/query',
       method: 'GET',
+      headers: { authorization: 'Bearer secret-write-key' },
       query: { order_id: created.body.order.order_id },
     })
     assert.equal(queried.status, 200)

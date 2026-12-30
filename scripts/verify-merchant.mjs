@@ -22,7 +22,7 @@ if (!target) {
 const TIMEOUT_MS = 10000
 
 const CATALOG_PATHS = ['/dsh-agent-business-api/cards/catalog.json', '/cards/catalog.json']
-const STOREFRONT_PATHS = ['/dsh-agent-business-api/storefront', '/storefront']
+const STOREFRONT_PATHS = ['/shop', '/dsh-agent-business-api/storefront', '/storefront']
 const AGENT_CARD_PATHS = ['/.well-known/agent-card.json', '/agent-card.json']
 const UTP_PATHS = ['/.well-known/utp', '/.well-known/utp-manifest.json']
 
@@ -114,12 +114,13 @@ for (const p of AGENT_CARD_PATHS) {
     break
   }
 }
+const primaryCardUrl = agentCard?.url || (Array.isArray(agentCard?.supportedInterfaces) ? agentCard.supportedInterfaces[0]?.url : '')
 if (!agentCard) {
   record('MUST', 'Agent Card', false, `两个候选路径均不可用（${AGENT_CARD_PATHS.join(' / ')}）`)
-} else if (!agentCard.name || !agentCard.url) {
-  record('MUST', 'Agent Card', false, `${agentCardUrl} 缺少 name 或 url`)
+} else if (!agentCard.name || !primaryCardUrl) {
+  record('MUST', 'Agent Card', false, `${agentCardUrl} 缺少 name 或 url / supportedInterfaces[0].url`)
 } else {
-  record('MUST', 'Agent Card', true, `${agentCard.name} → ${agentCard.url}`)
+  record('MUST', 'Agent Card', true, `${agentCard.name} → ${primaryCardUrl}`)
 }
 
 // ---------- 推荐：UTP Profile ----------
@@ -180,6 +181,37 @@ if (!a2aRes.ok || !a2aRes.body || !a2aRes.body.ok || !Array.isArray(a2aRes.body.
 // ---------- 推荐：支付宝同步回跳页 ----------
 const retRes = await getStatus(`${root}/dsh-agent-business-api/payments/alipay/return`)
 record('SHOULD', '支付宝同步回跳页', retRes.ok, retRes.ok ? `/dsh-agent-business-api/payments/alipay/return → ${retRes.status}` : `HTTP ${retRes.status || retRes.error || 'error'}`)
+
+// ---------- 推荐：Google UCP Profile ----------
+const ucpRes = await getJson(`${root}/.well-known/ucp`)
+if (!ucpRes.ok || !ucpRes.body?.ucp?.version) {
+  record('SHOULD', 'Google UCP Profile', false, '未发布 /.well-known/ucp 或缺少 ucp.version')
+} else {
+  const rawCaps = ucpRes.body.ucp.capabilities
+  const caps = Array.isArray(rawCaps)
+    ? rawCaps.length
+    : rawCaps && typeof rawCaps === 'object'
+      ? Object.keys(rawCaps).length
+      : 0
+  record('SHOULD', 'Google UCP Profile', true, `version ${ucpRes.body.ucp.version}，${caps} 项能力声明`)
+}
+
+// ---------- 推荐：OpenAI ACP Product Feed ----------
+const acpRes = await getStatus(`${root}/feeds/acp.jsonl`)
+record('SHOULD', 'OpenAI ACP 商品流', acpRes.ok, acpRes.ok ? `/feeds/acp.jsonl → ${acpRes.status}` : `HTTP ${acpRes.status || acpRes.error || 'error'}`)
+
+// ---------- 推荐：OpenAPI 3.1 规范 ----------
+const oapiRes = await getJson(`${root}/openapi.json`)
+if (!oapiRes.ok || !String(oapiRes.body?.openapi ?? '').startsWith('3.1')) {
+  record('SHOULD', 'OpenAPI 3.1 规范', false, '未发布 /openapi.json 或不是 OpenAPI 3.1')
+} else {
+  const cnt = Object.keys(oapiRes.body.paths ?? {}).length
+  record('SHOULD', 'OpenAPI 3.1 规范', true, `OpenAPI ${oapiRes.body.openapi}，${cnt} 条公开路径`)
+}
+
+// ---------- 推荐：llms.txt 索引 ----------
+const llmsRes = await getStatus(`${root}/llms.txt`)
+record('SHOULD', 'llms.txt 索引', llmsRes.ok, llmsRes.ok ? `/llms.txt → ${llmsRes.status}` : `HTTP ${llmsRes.status || llmsRes.error || 'error'}`)
 
 // ---------- 判定 ----------
 const mustFails = results.filter((r) => r.level === 'MUST' && !r.ok)

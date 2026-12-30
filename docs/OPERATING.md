@@ -81,13 +81,20 @@ merchant.json 的 `payments.rails[]` 声明轨道：`alipay_aipay` / `wechat_aip
 
 ```sh
 node scripts/compile-runtime.mjs merchant.json dist
-# dist/agent-card.json           → /.well-known/agent-card.json
-# dist/utp-profile.json / utp-manifest.json → /.well-known/utp
+# dist/agent-card.json           → /.well-known/agent-card.json（A2A 1.0 supportedInterfaces + v0.3 兼容）
+# dist/utp-profile.json / utp-manifest.json → /.well-known/utp（2026-07-01）
+# dist/ucp-profile.json          → /.well-known/ucp（Google UCP 2026-08-25 发现档案投影，支持 ?version=2026-01-11）
+# dist/acp-feed.jsonl            → /feeds/acp.jsonl（OpenAI ACP 2026-04-17 商品流）
+# dist/openapi.json              → /openapi.json（OpenAPI 3.1 公开接口规范）
+# dist/llms.txt                  → /llms.txt（机器发现索引）
 # dist/agent-description.json    → /.well-known/agent-description.json（GB/Z 185.4 描述投影 + 修订记录）
 # dist/acs.json                  → /.well-known/acs.json（AIP/ACPs 能力描述投影）
+# dist/act-profile.json          → /.well-known/act-profile.json（ACT 2.1 / 2026-08-14 四域信任声明）
 # dist/tools.json                → 按档位裁剪的工具清单（GB/Z 185.7）
 # dist/endpoints.json            → 支付/交付回调端点与桥接器提示
 ```
+
+**运行期兼容性说明**：插件兼容 DeepSeek Harness `0.2.2-rc.0 – 0.4.x`（Node `>=22.0.0`，React 18 / 19），显式为 `webServer.register` 提供 DSH 0.4 `auth` 策略；店头 `/mcp` 支持 MCP `2025-11-25` 与 `2026-07-28`（兼容 `2025-06-18` / `2025-03-26`）；`/a2a` 同时支持 A2A v1.0 与 v0.3 方法。支付宝 AI 付官方已组织五大产品线（Agent Pay / Vibe Pay / Skill Pay / Machine Pay / Token Pay），插件均以非托管与 `env://` 方式对接。
 
 **外部 Agent 对话接入**：通过 dsh 的 subagent / A2A provider 建会话后，外部 Agent 与本商家 Agent 的对话天然落在账本工具上。外部 Agent 视为**不可信输入**：所有建单/入账/交付都必须走幂等键 + 限额 + 验签，禁止其直接触碰退款出账（`issue_refund` 必审批）。
 

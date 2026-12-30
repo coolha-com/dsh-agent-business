@@ -22,6 +22,8 @@ import { createInterface } from 'node:readline'
 const here = dirname(fileURLToPath(import.meta.url))
 const scriptsDir = join(here, '..', 'builder', 'scripts')
 const SERVER_INFO = { name: 'agentbus-builder', version: '1.0.0' }
+const SUPPORTED_MCP_VERSIONS = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
+const DEFAULT_MCP_VERSION = '2025-11-25'
 
 const TOOLS = [
   {
@@ -35,6 +37,7 @@ const TOOLS = [
       },
       required: ['merchant_path'],
     },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
     name: 'merchant_score',
@@ -48,6 +51,7 @@ const TOOLS = [
       },
       required: ['merchant_path'],
     },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
     name: 'merchant_compile',
@@ -61,6 +65,7 @@ const TOOLS = [
       },
       required: ['merchant_path'],
     },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
 ]
 
@@ -174,9 +179,21 @@ function replyError(id, code, message) {
 
 async function handle(msg) {
   const { id, method, params } = msg || {}
-  if (method === 'initialize') {
+  if (method === 'server/discover') {
     reply(id, {
-      protocolVersion: '2024-11-05',
+      supportedVersions: SUPPORTED_MCP_VERSIONS,
+      capabilities: { tools: {} },
+      _meta: { 'io.modelcontextprotocol/serverInfo': SERVER_INFO },
+    })
+    return
+  }
+  if (method === 'initialize') {
+    const requested = typeof params?.protocolVersion === 'string' ? params.protocolVersion.trim() : ''
+    const negotiated = SUPPORTED_MCP_VERSIONS.includes(requested) && requested !== '2026-07-28'
+      ? requested
+      : DEFAULT_MCP_VERSION
+    reply(id, {
+      protocolVersion: negotiated,
       capabilities: { tools: {} },
       serverInfo: SERVER_INFO,
     })

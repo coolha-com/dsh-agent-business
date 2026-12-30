@@ -294,13 +294,31 @@ test('云端入口：/healthz 与 /webhook/payments（JSON 桥接模式）', asy
       occurred_at: new Date().toISOString(),
     }
 
+    const { signEvent } = await import('../lib/payments.js')
+    const rawBody = JSON.stringify(event)
+
+    // 未签名 JSON 回调必须被拒绝（防止公网伪造 paid 零元购）
+    const badRes = mkRes()
+    const badReq = new EventEmitter()
+    badReq.method = 'POST'
+    badReq.url = '/webhook/payments'
+    badReq.headers = { 'content-type': 'application/json' }
+    const badP = captured['/webhook'].handler(badReq, badRes)
+    badReq.emit('data', Buffer.from(rawBody))
+    badReq.emit('end', Buffer.from(''))
+    await badP
+    assert.equal(badRes.status, 401)
+    assert.equal(badRes.data.code, 'EVENT_SIGNATURE_INVALID')
+    assert.equal(rt.ledger.getOrder({ order_id: o.order.order_id }).order.status, 'created')
+
+    // 携带正确内部签名的桥接器回调方可入账
     const wRes = mkRes()
     const wReq = new EventEmitter()
     wReq.method = 'POST'
     wReq.url = '/webhook/payments'
-    wReq.headers = { 'content-type': 'application/json' }
+    wReq.headers = { 'content-type': 'application/json', 'x-dsh-signature': signEvent(event, rt.secret) }
     const p = captured['/webhook'].handler(wReq, wRes)
-    wReq.emit('data', Buffer.from(JSON.stringify(event)))
+    wReq.emit('data', Buffer.from(rawBody))
     wReq.emit('end', Buffer.from(''))
     await p
 

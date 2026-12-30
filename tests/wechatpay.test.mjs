@@ -127,12 +127,13 @@ test('微信支付 v3：Authorization、Native 整数分金额、AES-GCM 解密�
     const decrypted = decryptResource(resource, apiV3Key)
     assert.equal(decrypted.transaction_id, '4200001234')
 
+    const freshTs = String(Math.floor(Date.now() / 1000))
     const envelope = JSON.stringify({ id: 'ev_wx_1', event_type: 'TRANSACTION.SUCCESS', resource })
-    const sig = signWechatNotify('1700000001', 'nonce_cb', envelope, platformKeys.privateKey)
+    const sig = signWechatNotify(freshTs, 'nonce_cb', envelope, platformKeys.privateKey)
     assert.equal(
       verifyNotifySignature({
         headers: {
-          'Wechatpay-Timestamp': '1700000001',
+          'Wechatpay-Timestamp': freshTs,
           'Wechatpay-Nonce': 'nonce_cb',
           'Wechatpay-Signature': sig,
         },
@@ -144,7 +145,7 @@ test('微信支付 v3：Authorization、Native 整数分金额、AES-GCM 解密�
     assert.equal(
       verifyNotifySignature({
         headers: {
-          'Wechatpay-Timestamp': '1700000001',
+          'Wechatpay-Timestamp': freshTs,
           'Wechatpay-Nonce': 'nonce_cb',
           'Wechatpay-Signature': sig,
         },
@@ -152,6 +153,21 @@ test('微信支付 v3：Authorization、Native 整数分金额、AES-GCM 解密�
         platformPublicKeyPem: platformKeys.publicKey,
       }).ok,
       false,
+    )
+    // 过期时间戳防重放拒绝
+    const oldTs = String(Math.floor(Date.now() / 1000) - 600)
+    const oldSig = signWechatNotify(oldTs, 'nonce_old', envelope, platformKeys.privateKey)
+    assert.equal(
+      verifyNotifySignature({
+        headers: {
+          'Wechatpay-Timestamp': oldTs,
+          'Wechatpay-Nonce': 'nonce_old',
+          'Wechatpay-Signature': oldSig,
+        },
+        rawBody: envelope,
+        platformPublicKeyPem: platformKeys.publicKey,
+      }).reason,
+      'timestamp-expired',
     )
 
     const mapped = notifyToEvent(decrypted)
@@ -228,10 +244,11 @@ test('bridge-wechat：prepay、queryAndRelay、verifyAndRelayNotify 闭环', asy
       trade_state: 'SUCCESS',
       amount: { total: 990, currency: 'CNY' },
     }
+    const freshTs = String(Math.floor(Date.now() / 1000))
     const rawBody = JSON.stringify({ id: 'ev_2', resource: encryptResource(plain, apiV3Key) })
-    const sig = signWechatNotify('1700000009', 'n9', rawBody, platformKeys.privateKey)
+    const sig = signWechatNotify(freshTs, 'n9', rawBody, platformKeys.privateKey)
     const cb = await bridge.verifyAndRelayNotify({
-      headers: { 'Wechatpay-Timestamp': '1700000009', 'Wechatpay-Nonce': 'n9', 'Wechatpay-Signature': sig },
+      headers: { 'Wechatpay-Timestamp': freshTs, 'Wechatpay-Nonce': 'n9', 'Wechatpay-Signature': sig },
       rawBody,
     })
     assert.equal(cb.ok, true)
@@ -285,14 +302,15 @@ test('paymentWebhook：直连微信支付 v3 回调验签解密并完成订单�
       trade_state: 'SUCCESS',
       amount: { total: totalCents, currency: 'CNY' },
     }
+    const freshTs = String(Math.floor(Date.now() / 1000))
     const rawBody = JSON.stringify({ id: 'ev_wx_wh', resource: encryptResource(decrypted, apiV3Key) })
-    const sig = signWechatNotify('1700000099', 'nonce_wh', rawBody, platformKeys.privateKey)
+    const sig = signWechatNotify(freshTs, 'nonce_wh', rawBody, platformKeys.privateKey)
 
     const out = paymentWebhook(rt, {
       raw: rawBody,
       contentType: 'application/json',
       headers: {
-        'wechatpay-timestamp': '1700000099',
+        'wechatpay-timestamp': freshTs,
         'wechatpay-nonce': 'nonce_wh',
         'wechatpay-signature': sig,
       },

@@ -2,7 +2,7 @@
 
 **把一家店装进你的 dsh Agent。** 商品与报价、下单与收款、交付与履约、退款与争议、对外协议面与商家后台，一个插件全部给到；档案、账本、密钥都留在商家自己的环境里。
 
-`DSH 插件` · `MIT` · `零运行时依赖` · `230 项自动化测试` · `v0.4.0`
+`DSH 插件` · `MIT` · `零运行时依赖` · `249 项自动化测试` · `v0.4.0`
 
 ---
 
@@ -28,7 +28,7 @@ dsh（DeepSeek Harness）里的 Agent 能聊天、能调工具，但离「能营
 | 交付 | 数字商品下载令牌（限时、限次、可撤销）；物流时间线、签收回执、买家拒收；权益开通与人工交付留痕 |
 | 售后与争议 | 工单、退款申请与出账、争议 `raise → mediate / arbitrate`；自动生成**证据包**（规范化条目 + `bundle_hash` + HMAC 签名） |
 | B2B | 发票信息随单、合同号门槛（`b2b.contract.required_above`）、对公转账凭银行流水幂等入账 |
-| 对外协议面 | A2A Agent Card（含目录扩展）+ `POST /a2a` JSON-RPC 2.0、UTP Profile（条件输出 `signing_keys`/`mandates`）+ `ActionResponse` 信封 + Mandate（ES256 `checkout_jwt` 商家签名校验 / SD-JWT + Key Binding JWT）、GB/Z 185 描述投影与工具清单、AIP/ACPs ACS 投影 |
+| 对外协议面 | A2A `1.0` Agent Card（`supportedInterfaces` + 目录扩展，兼容 v0.3）+ `POST /a2a` JSON-RPC 2.0（`SendMessage` / `GetTask` / `ListTasks` / `CancelTask` / `GetExtendedAgentCard` + v0.3 别名）、MCP `2025-11-25` & `2026-07-28`（含 `server/discover`、`annotations`，兼容 `2025-06-18`）、UTP Profile（`2026-07-01`）+ `ActionResponse` 信封 + Mandate、**Google UCP `2026-08-25` `/.well-known/ucp`**（支持 `?version=2026-01-11` 兼容协商）、**OpenAI ACP `2026-04-17` 商品流 `/feeds/acp.{jsonl,json}`**、**OpenAPI 3.1 `/openapi.json`**、**`/llms.txt`**（独立部署含 `/robots.txt`）、GB/Z 185 描述投影与工具清单、AIP/ACPs ACS 投影、ACT 2.1（`2026-08-14`）四域投影 |
 | 买家侧 | 店铺页（含**多商品购物车合并下单**与防占库存上限）、单品商品卡（含主图 `image_url`、规格联动计价、**实时试算报价** `POST /cards/quote`、优惠码/地区运费、HTML + JSON 协议）、卡页自助下单、订单进度 HTML 页、买家自助申请退款（不自动出账）、令牌下载 |
 | 商家后台 | 右侧栏仪表板 6 个一级视图（含引导态表单快速开店、**本地主图上传**、**原路退款与查退款结果**、**营销与运费模板**、**支付宝一键体检**、**CSV 导出（防公式注入 + 隐私脱敏）**、议价、物流更新、查单同步、关单、争议与证据包验签）；独立部署提供与右侧栏对齐的 `GET /admin` Web 管理页（`/` 自动跳转到店铺页，支持优雅停机） |
 | 安全 | 发现 / 只读 / 写入 / 管理四层边界、分面限流、PII 加密落盘、账本文件锁 `withFileLock`、后台定时释放超时未付单、金额整数分、幂等键、密钥只走 `env://` |
@@ -39,7 +39,7 @@ dsh（DeepSeek Harness）里的 Agent 能聊天、能调工具，但离「能营
 dsh plugin --profile <name> add github:qinjiangban/dsh-agent-business#<commit>
 ```
 
-零运行时依赖、免构建（纯 JS 直装）。装完重启或刷新工作区，右侧栏会出现「商家后台」。
+零运行时依赖、免构建（纯 JS 直装）。兼容 DSH `0.2.2-rc.0 – 0.4.x`（React 18 / 19，Node `>=22`，CI 矩阵覆盖 Node 22 & 24）并显式声明 DSH 0.4 `webServer` `auth` 路由策略（公开/买家/带 Bearer 请求放行至插件校验，管理面保持 `required` 纵深防御）。装完重启或刷新工作区，右侧栏会出现「商家后台」。
 
 ## 快速开始：说三句话开店
 
@@ -85,14 +85,18 @@ dsh plugin --profile <name> add github:qinjiangban/dsh-agent-business#<commit>
 
 | 端点 | 内容 |
 |---|---|
-| `/.well-known/agent-card.json` | A2A Agent Card；`extensions[]` 带目录扩展声明（身份码、凭证引用、交付凭证模板） |
-| `/.well-known/utp`（及 `utp-manifest.json`） | UTP Profile：六维模式、服务端点、六原语（含 `authorization` / `actions{mandate}`） |
+| `/.well-known/agent-card.json` | A2A `1.0` Agent Card（含 `supportedInterfaces` 与 `capabilities.extendedAgentCard`，保留 v0.3 `url` / `additionalInterfaces`）；`extensions[]` 带目录扩展声明（身份码、凭证引用、交付凭证模板） |
+| `/.well-known/utp`（及 `utp-manifest.json`） | UTP Profile（`2026-07-01`）：六维模式、服务端点、六原语（含 `authorization` / `actions{mandate}`） |
+| `/.well-known/ucp` | Google UCP（Universal Commerce Protocol）发现档案投影（默认 `2026-08-25` 含 `services[]` / `capabilities` map / `payment_handlers`，支持 `?version=2026-01-11` 或 `UCP-Agent` 协商旧版，自我声明不构成认证） |
+| `/feeds/acp.jsonl`（及 `/feeds/acp.json`） | OpenAI ACP `2026-04-17` Product Feed 商品流（含 `url` / `is_digital` / `price_minor_units`，仅开启搜索发现 `is_eligible_search=true`，`is_eligible_checkout=false`） |
+| `/openapi.json` | OpenAPI 3.1 公开只读与受控交易接口规范（排除管理面，供 GPT Actions / Dify / n8n / LangChain） |
+| `/llms.txt` | 站点级 Markdown 机器发现索引（独立部署同时提供 AI 爬虫策略 `/robots.txt`） |
 | `/.well-known/agent-description.json` | GB/Z 185.4 描述投影：功能 / 权限 / 服务范围 / 端点 + 修订号与变更记录 |
 | `/.well-known/acs.json` | AIP/ACPs 能力描述（ACS）投影；`aic` 未取得身份码时为 `null` |
-| `/.well-known/act-profile.json` | ACT 2.1 四域信任元数据投影（ADD / CID / PSD / TSD 及 `TSD-CRD` 信用关联，自我声明不构成认证） |
+| `/.well-known/act-profile.json` | ACT 2.1（`2026-08-14`）四域信任元数据投影（ADD / CID / PSD 标注 `a402_supported: false` / TSD 及 `TSD-CRD` 信用关联，自我声明不构成认证） |
 | `GET /shop/payment-return` | 支付宝 Vibe Pay 同步回跳结果页（中性只读展示，不以回跳参数作为付款成功依据；兼容 `/dsh-agent-business-api/payments/alipay/return`） |
-| `POST /a2a` | A2A JSON-RPC 2.0 端点（`message/send` TextPart 检索 / DataPart 复用白名单鉴权、`tasks/get`、`tasks/cancel`、`agent/authenticatedExtendedCard`） |
-| `POST /mcp` | 店头侧 MCP 端点（JSON-RPC 2.0，读公开、写须 Bearer `DSH_MERCHANT_API_KEY`，不暴露管理/出账动作） |
+| `POST /a2a` | A2A JSON-RPC 2.0 端点（双版本兼容 v1.0 `SendMessage`/`GetTask`/`ListTasks`/`CancelTask`/`GetExtendedAgentCard` 与 v0.3 别名；`ListTasks` fail-closed 须 Bearer 密钥） |
+| `POST /mcp` | 店头侧 MCP 端点（JSON-RPC 2.0，支持 `2025-11-25` & `2026-07-28` 无状态 `server/discover` + `_meta` 与 `annotations`，兼容 `2025-06-18` / `2025-03-26`；读公开、写须 Bearer `DSH_MERCHANT_API_KEY`，不暴露管理/出账动作） |
 | `GET|POST /utp/{primitive}/{action}` | UTP REST 投影与 `GET /utp` 索引（带 `x-utp-envelope: 1` 或 `Accept: application/utp+json` 返回 `ActionResponse` 信封与 `hai`） |
 | `POST /webhook/payments` | 支付回调三模式：支付宝异步通知验签 / 微信支付 API v3 验签解密 / 桥接器转发的已验签 JSON 事件 |
 | `GET /dsh-agent-business-api/export/{orders,refunds,audit}.csv` | 管理面 CSV 导出（UTF-8 BOM、公式注入防护、订单买家联系方式脱敏、支持 `?from=&to=` 日期筛选） |
@@ -137,7 +141,7 @@ npm run compile -- <你的 merchant.json> dist
 | `DSH_ADMIN_TOKEN` | 管理面口令（公网 / 反代必配） | 无 |
 | `DSH_MERCHANT_API_KEY` | 可选：写接口 Bearer key（`dsh.auth.api_key_ref` 引用，用于 ACS 安全声明与程序化写接口）；购物卡下单不依赖它 | 无 |
 
-> 支付宝与微信支付密钥一律用 `env://` 引用（如在档案里写 `private_key_ref: "env://ALIPAY_PRIVATE_KEY"` 或 `apiv3_key_ref: "env://WECHAT_APIV3_KEY"`），写明文会被校验器拒绝。按 `aipay.alipay.com` 官方说明：`alipay.trade.page.pay` 同时覆盖 PC 与手机 H5 浏览器；Vibe Pay / Machine Pay / Token Pay 提供开放平台沙箱，但 Agent Pay 预下单与微信支付 v3 需使用已签约商户资质实测，且沙箱通过不代表具备正式上线条件。插件不代持资金、不引入支付 SDK。
+> 支付宝与微信支付密钥一律用 `env://` 引用（如在档案里写 `private_key_ref: "env://ALIPAY_PRIVATE_KEY"` 或 `apiv3_key_ref: "env://WECHAT_APIV3_KEY"`），写明文会被校验器拒绝。按 `aipay.alipay.com` 官方说明：支付宝 AI 付覆盖五大产品线（Agent Pay / Vibe Pay / Skill Pay / Machine Pay / Token Pay），`alipay.trade.page.pay` 同时覆盖 PC 与手机 H5 浏览器；Vibe Pay / Machine Pay / Token Pay 提供开放平台沙箱，但 Agent Pay 预下单与微信支付 v3 需使用已签约商户资质实测，且沙箱通过不代表具备正式上线条件。插件不代持资金、不引入支付 SDK。
 
 详细部署与 8 条上线 curl 见 [云端部署](docs/references/02-cloud-deploy.md) 与 [lightvela 云端部署](docs/references/14-lightvela-deploy.md)。
 
@@ -197,7 +201,7 @@ scripts/                 validate / compile / verify-merchant / selfcheck-gbz185
 ## 校验与测试
 
 ```sh
-npm test                       # 230 项自动化测试（node --test，不依赖 dsh 包）
+npm test                       # 249 项自动化测试（node --test，不依赖 dsh 包）
 npm run check                  # 全量语法检查
 npm run validate -- <merchant.json>
 npm run compile -- <merchant.json> dist

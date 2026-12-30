@@ -73,18 +73,25 @@
 
 | 端点 | 内容 | 说明 |
 |---|---|---|
-| `/.well-known/agent-card.json` | A2A Agent Card | `extensions[]` 声明目录扩展（身份码、验证状态、凭证引用、交付凭证模板、可选的 snapshots 字段） |
-| `/.well-known/utp`、`/.well-known/utp-manifest.json` | UTP Profile | 版本、六维 `supported_mode_range`、`services`（rest / a2a / 可选 mcp）、六原语（含 `authorization` 与 `actions{mandate}`）、`roles`；配置 `utp.mandate_keys` 后条件输出 `signing_keys` 与 `mandates` |
-| `POST /a2a` | A2A JSON-RPC 2.0 | 支持 `message/send`（TextPart 商品检索 / DataPart 复用白名单鉴权）、`tasks/get`、`tasks/cancel`、`agent/authenticatedExtendedCard` |
+| `/.well-known/agent-card.json` | A2A `1.0` Agent Card | 含 `supportedInterfaces` 与 `capabilities.extendedAgentCard`（保留 v0.3 `url`/`additionalInterfaces`）；`extensions[]` 声明目录扩展（身份码、验证状态、凭证引用、交付凭证模板、可选的 snapshots 字段） |
+| `/.well-known/ucp` | Google UCP 发现档案 | 默认 `2026-08-25`（`services[]` / `capabilities` map / `payment_handlers`），支持 `?version=2026-01-11` 或 `UCP-Agent` 协商旧版（自我声明，不构成认证） |
+| `/feeds/acp.jsonl`、`/feeds/acp.json` | OpenAI ACP 商品流 | `2026-04-17` NDJSON/JSON 仅在售商品（含 `url` / `is_digital` / `price_minor_units`）；`is_eligible_search=true`、`is_eligible_checkout=false`（不宣称支持 Instant Checkout） |
+| `/openapi.json` | OpenAPI 3.1 规范 | 仅含公开发现、商品卡、报价、ACP 商品流与 UTP REST 接口，严格排除管理面 |
+| `/llms.txt`、`/robots.txt` | 站点机器索引与爬虫策略 | `/llms.txt` 列出店铺与全部机器发现端点；独立部署同时提供 AI 爬虫 `/robots.txt` |
+| `/.well-known/utp`、`/.well-known/utp-manifest.json` | UTP Profile | `2026-07-01` 版本、六维 `supported_mode_range`、`services`（rest / a2a / 可选 mcp）、六原语（含 `authorization` 与 `actions{mandate}`）、`roles`；配置 `utp.mandate_keys` 后条件输出 `signing_keys` 与 `mandates` |
+| `POST /a2a` | A2A JSON-RPC 2.0 | 双版本兼容 v1.0（`SendMessage`、`GetTask`、`ListTasks` [fail-closed 须 Bearer]、`CancelTask`、`GetExtendedAgentCard`，统一 Part 与 `TASK_STATE_*`）及 v0.3 别名 |
+| `POST /mcp` | 店头侧 MCP 端点 | 支持 `2025-11-25` & `2026-07-28`（`server/discover`、`annotations`、无状态 `_meta`），兼容 `2025-06-18` / `2025-03-26`；读公开、写须 Bearer 密钥 |
 | `GET|POST /utp/{primitive}/{action}` | UTP REST 投影 | 带 `x-utp-envelope: 1` 或 `Accept: application/utp+json` 返回 `ActionResponse` 信封与 `hai` 字段 |
 | `/.well-known/agent-description.json` | GB/Z 185.4 描述投影 | 功能 / 权限 / 服务范围 / 端点 + 修订号与变更记录（`dataDir/agent-description-state.json`） |
 | `/.well-known/acs.json` | AIP/ACPs ACS 投影 | 能力声明与端点；`aic` 仅在商家配置身份码后出现，插件不伪造 |
-| `/.well-known/act-profile.json` | ACT 2.1 信任声明 | ADD / CID / PSD / TSD 四域与 `TSD-CRD` 信用关联投影（自我声明，不构成认证） |
+| `/.well-known/act-profile.json` | ACT 2.1 信任声明 | `2026-08-14` 版 ADD / CID / PSD（标注 `a402_supported: false`）/ TSD 四域与 `TSD-CRD` 信用关联投影（自我声明，不构成认证） |
 | `GET /shop/payment-return` | 支付宝同步回跳页 | 中性只读结果页；不以同步回跳参数作为付款成功依据，未付款可查单（兼容 `/dsh-agent-business-api/payments/alipay/return`） |
 | `POST /webhook/payments` | 支付回调 | 见 3.3 |
 | `GET /healthz` | 健康检查 | 只回 `{ ok, mode }`，不泄露 merchant_id / uptime |
 
 **UTP Mandate**（`lib/mandate-sd-jwt.js`）：三类 `vct`（checkout / payment / operation）、`checkout_hash = base64url(sha256(checkout_jwt))` 与 `transaction_id` 同值绑定、ES256 + JCS、SD-JWT 选择性披露（`_sd` / `_sd_alg=sha-256` / 披露串）、Key Binding JWT（`sd_hash` / `aud` / `nonce` / `iat`）；当提供 `merchantPublicKey` 或启用 `requireMerchantSignature` 时校验 `checkout_jwt` 商家 ES256 签名（`MERCHANT_AUTHORIZATION_INVALID` / `MERCHANT_AUTHORIZATION_MISSING`）。错误码与规范同名（`MANDATE_*`）。
+
+- **宿主与运行时兼容性**：兼容 DeepSeek Harness `0.2.2-rc.0 – 0.4.x`（Node `>=22.0.0`，CI 矩阵测试 Node 22 & 24；React `^18.2.0 || ^19.0.0`），并显式适配 DSH 0.4 `webServer.register({ auth })` 策略。
 
 **表述纪律**：UTP 未通过一致性验证；GB/Z 185 只做「按类别投影」，不发放身份码、不验校验码；AIP 只发布 ACS 投影。详见 `12-utp-conformance.md`、`17-gbz185-alignment.md`、`19-aip-acps-integration.md`。
 
@@ -128,7 +135,7 @@
 |---|---|
 | `extensions/builder/` | 造店内核（SKILL.md + references + Python 标准库脚本），从一句话生成 `merchant.json`、政策、UTP 声明 |
 | `extensions/mcp/server.mjs` | 造店 MCP（stdio JSON-RPC）：`merchant_validate` / `merchant_score` / `merchant_compile` |
-| `extensions/agentbus-connector/` | 独立目录连接器（零依赖、无账本依赖）：`list / verify / unlist / sync / status`，兼容 0.5 与 0.3 目录契约 |
+| `extensions/agentbus-connector/` | 独立目录连接器（零依赖、无账本依赖）：`list / verify / unlist / sync / status`，兼容 0.5 与 0.3 目录契约，上报 `act`/`ucp`/`acp`、3D 分类与 `protocol_bindings` |
 | `extensions/bridge-alipay/` | 支付宝 AI 付发出端与异步通知中继桥接器（零依赖） |
 | `extensions/bridge-wechat/` | 微信支付 API v3 Native 发出端与异步通知中继桥接器（零依赖，可选） |
 | `deploy/` | Docker Compose + Caddy 自动 HTTPS 一键部署、`standalone-server.mjs` 与 `admin-page.mjs`（`GET /admin`） |
@@ -143,18 +150,18 @@
 index.js                 主机端入口：注册工具 + 后台端点 + 目录自动上架
 client.js                商家后台（右侧栏 React 面板）
 cordis.patch.yml         dsh 组合包补丁
-lib/                     纯 JS 核心（28 个模块，零运行时依赖）
+lib/                     纯 JS 核心（33 个模块，零运行时依赖）
 docs/                    营业手册与 16 篇运行期参考
 specs/                   Runtime 无关契约（端点 / 目录扩展 / 描述 / 工具清单）
 extensions/              造店内核、造店 MCP、独立目录连接器、支付宝/微信桥接器
 scripts/                 校验 / 编译 / 验收 / 自检
-tests/                   node --test 回归（230 项）
+tests/                   node --test 回归（249 项）
 ```
 
 ## 7. 测试与校验
 
 ```sh
-npm test                                        # 230 项
+npm test                                        # 249 项
 npm run check                                   # 全量语法检查
 npm run validate -- examples/merchant.example.json
 npm run compile -- examples/merchant.example.json dist

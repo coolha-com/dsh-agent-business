@@ -3,7 +3,9 @@
  * 独立 HTTP 服务启动器（供 Docker Compose / 无 DSH 宿主场景一键部署）。
  *
  * 直接复用 lib/backend.js 的 registerBackendApi()，挂载完整店头面：
- *   - /.well-known/{agent-card.json,utp,utp-manifest.json,agent-description.json,acs.json}
+ *   - /.well-known/{agent-card.json,utp,utp-manifest.json,ucp,agent-description.json,acs.json,act-profile.json}
+ *   - /feeds/acp.jsonl, /feeds/acp.json （OpenAI ACP Product Feed 商品流）
+ *   - /openapi.json, /llms.txt, /robots.txt （机器发现规范与爬虫策略）
  *   - /healthz
  *   - /webhook/payments
  *   - /shop, /shop/:item, /shop/orders/:id, /shop/download, /shop/payment-return （人类买家可读短链接）
@@ -18,6 +20,7 @@ import { createRuntime } from '../lib/runtime.js'
 import { startMaintenanceTimer } from '../lib/ledger.js'
 import { registerBackendApi } from '../lib/backend.js'
 import { maybeAutoList } from '../lib/market.js'
+import { buildRobotsTxt } from '../lib/discovery.js'
 import { renderStandaloneAdminHtml } from './admin-page.mjs'
 
 const PORT = Number(process.env.PORT ?? 3000)
@@ -56,6 +59,12 @@ const server = createServer(async (req, res) => {
   if (req.method === 'GET' && path === '/') {
     res.writeHead(302, { location: '/shop', 'cache-control': 'no-store' })
     res.end()
+    return
+  }
+  if (req.method === 'GET' && path === '/robots.txt') {
+    const body = Buffer.from(buildRobotsTxt(runtime.merchant), 'utf8')
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'content-length': body.length, 'cache-control': 'public, max-age=3600' })
+    res.end(body)
     return
   }
   if (req.method === 'GET' && (path === '/admin' || path === '/admin/')) {

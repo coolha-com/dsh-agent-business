@@ -21,7 +21,7 @@ services:
       DSH_MERCHANT_FILE: "/app/merchant.json"
       DSH_MERCHANT_DATA_DIR: "/data"
     volumes:
-      - ./merchant.json:/app/merchant.json:ro
+      - ./merchant.json:/app/merchant.json
       - merchant-data:/data
     expose:
       - "3000"

@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package.json index.js client.js cordis.patch.yml icon.png icon.svg ./
 COPY lib ./lib
 COPY extensions ./extensions
-COPY deploy/standalone-server.mjs ./deploy/standalone-server.mjs
+COPY deploy/standalone-server.mjs deploy/admin-page.mjs ./deploy/
 
 RUN mkdir -p /data && chown -R node:node /app /data
 

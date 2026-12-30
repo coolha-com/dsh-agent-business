@@ -34,6 +34,16 @@
 
       const API_ROOT = mountPrefixOf(document.baseURI) + API_PATH
       const SHOP_ROOT = mountPrefixOf(document.baseURI) + SHOP_PATH
+      const ADMIN_TOKEN_KEY = "dsh_admin_token"
+      const getAdminToken = () => {
+        try { return sessionStorage.getItem(ADMIN_TOKEN_KEY) || "" } catch { return "" }
+      }
+      const setAdminToken = (tok) => {
+        try {
+          if (tok) sessionStorage.setItem(ADMIN_TOKEN_KEY, tok)
+          else sessionStorage.removeItem(ADMIN_TOKEN_KEY)
+        } catch { /* ignore */ }
+      }
 
       function readableUrl(raw, publicBase) {
         if (!raw) return ""
@@ -46,15 +56,21 @@
       }
 
       async function api(path, options = {}) {
+        const tok = getAdminToken()
         const res = await fetch(API_ROOT + path, {
           ...options,
-          headers: { "content-type": "application/json", ...(options.headers ?? {}) },
+          headers: {
+            "content-type": "application/json",
+            ...(tok ? { authorization: "Bearer " + tok } : {}),
+            ...(options.headers ?? {}),
+          },
         })
         const ct = res.headers.get("content-type") ?? ""
         const data = ct.includes("json") ? await res.json() : await res.text()
         if (!res.ok) {
           const msg = data && typeof data === "object" && data.message ? data.message : "HTTP " + res.status
           const err = new Error(msg)
+          err.status = res.status
           err.code = data && typeof data === "object" ? data.code : undefined
           throw err
         }
@@ -63,7 +79,10 @@
 
       async function downloadCsv(path, filename, notify) {
         try {
-          const res = await fetch(API_ROOT + path)
+          const tok = getAdminToken()
+          const res = await fetch(API_ROOT + path, {
+            headers: tok ? { authorization: "Bearer " + tok } : {},
+          })
           if (!res.ok) throw new Error("HTTP " + res.status)
           const blob = await res.blob()
           const url = URL.createObjectURL(blob)
@@ -2449,6 +2468,10 @@
                       h("div", { className: "mam-stack-sm" },
                         [
                           ["商品卡目录", endpoints.catalog_json, true],
+                          ["Google UCP Profile", endpoints.ucp_profile, true],
+                          ["OpenAI ACP 商品流", endpoints.acp_feed_jsonl, true],
+                          ["OpenAPI 3.1 规范", endpoints.openapi, true],
+                          ["llms.txt 索引", endpoints.llms_txt, true],
                           ["A2A Agent Card", endpoints.agent_card, true],
                           ["UTP Profile", endpoints.utp_profile, true],
                           ["GB/Z 185 描述", endpoints.agent_description, true],
@@ -2590,6 +2613,8 @@
         const [afterSub, setAfterSub] = useState("refunds")
         const [settingsSub, setSettingsSub] = useState("payment")
         const [error, setError] = useState(null)
+        const [authBlocked, setAuthBlocked] = useState(null)
+        const [tokenDraft, setTokenDraft] = useState("")
         const [toast, setToast] = useState(null)
         const [busy, setBusy] = useState(false)
         const navRef = useRef(null)
@@ -2600,8 +2625,12 @@
           try {
             const ov = await api("/overview")
             setData(ov)
+            setAuthBlocked(null)
             setError(null)
           } catch (err) {
+            if (err?.status === 401 || (err?.status === 403 && String(err?.code ?? "").startsWith("ADMIN_TOKEN"))) {
+              setAuthBlocked(err?.message ?? "需要管理员口令")
+            }
             setError(err?.message ?? String(err))
           }
         }
@@ -2690,6 +2719,39 @@
           setError(null)
         }
 
+        const submitToken = async () => {
+          setAdminToken(tokenDraft.trim())
+          setAuthBlocked(null)
+          setError(null)
+          await load()
+        }
+        const clearToken = () => {
+          setAdminToken("")
+          setTokenDraft("")
+          setData(null)
+          load()
+        }
+
+        if (authBlocked) {
+          return h("div", { className: "mam-panel" },
+            h("main", { className: "mam-content" },
+              h("div", { className: "mam-page" },
+                h(Card, { title: "登录商家后台", desc: "经反向代理或公网访问时，请输入 DSH_ADMIN_TOKEN；本机直连可留空。" },
+                  h(CardBody, null,
+                    h("div", { className: "mam-form" },
+                      h(Field, { label: "管理员口令", full: true },
+                        h("input", {
+                          className: "mam-input",
+                          type: "password",
+                          value: tokenDraft,
+                          placeholder: "DSH_ADMIN_TOKEN",
+                          onChange: (e) => setTokenDraft(e.target.value),
+                        })),
+                      h("div", { className: "mam-form-actions mam-full" },
+                        h("button", { className: "mam-btn mam-btn-primary mam-btn-sm", type: "button", onClick: submitToken }, "进入后台"))),
+                    h(Banner, { kind: "err" }, authBlocked))))))
+        }
+
         if (!data) {
           return h("div", { className: "mam-panel" },
             h("main", { className: "mam-content" },
@@ -2744,7 +2806,10 @@
               h("button", { className: "mam-iconbtn", type: "button", title: "看店铺（买家视角）", "aria-label": "看店铺",
                 onClick: () => window.open(SHOP_ROOT, "_blank", "noopener") }, h(Icon, { name: "store", size: 16 })),
               h("button", { className: "mam-iconbtn", type: "button", title: "重读档案", "aria-label": "重读档案", disabled: busy, onClick: () => act("/refresh") },
-                h(Icon, { name: "refresh", size: 16 })))),
+                h(Icon, { name: "refresh", size: 16 })),
+              getAdminToken()
+                ? h("button", { className: "mam-btn mam-btn-xs", type: "button", onClick: clearToken, title: "清除当前会话口令" }, "退出")
+                : null)),
 
           bootstrap
             ? h("main", { className: "mam-content" },

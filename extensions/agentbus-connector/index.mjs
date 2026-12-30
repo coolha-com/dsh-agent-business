@@ -41,7 +41,7 @@ const SYNC_PATH = DIRECTORY_ENDPOINTS.sync
 const REQUEST_TIMEOUT_MS = 15000
 
 /** 目录支持的协议标识（商家声明，不等于目录认证）。 */
-const PROTOCOL_IDS = new Set(['gbz185', 'a2a', 'mcp', 'utp', 'ai_pay', 'dsh', 'other'])
+const PROTOCOL_IDS = new Set(['gbz185', 'a2a', 'mcp', 'utp', 'act', 'ucp', 'acp', 'ai_pay', 'dsh', 'other'])
 /** GB/Z 185 部分的合法编号。 */
 const GBZ185_PART_IDS = new Set(['1', '2', '3', '4', '5', '6', '7'])
 
@@ -56,6 +56,9 @@ export function marketConfig(merchant, env = process.env) {
     storefront_url: strip(cfg.storefront_url || env.DSH_STOREFRONT_URL || merchant?.dsh?.agent?.public_base_url),
     categories: Array.isArray(cfg.categories) ? cfg.categories.filter((c) => typeof c === 'string').slice(0, 10) : [],
     contact: typeof cfg.contact === 'string' ? cfg.contact : undefined,
+    ...(typeof cfg.offer_type === 'string' && cfg.offer_type ? { offer_type: cfg.offer_type } : {}),
+    ...(typeof cfg.primary_category === 'string' && cfg.primary_category ? { primary_category: cfg.primary_category } : {}),
+    ...(typeof cfg.interaction_mode === 'string' && cfg.interaction_mode ? { interaction_mode: cfg.interaction_mode } : {}),
   }
 }
 
@@ -97,9 +100,51 @@ export function clearMarketState(dataDir) {
   }
 }
 
+/** 内联公网目录 URL 安全校验（保持连接器零 lib/ 依赖，防 SSRF 访问内网与云元数据）。 */
+function assertPublicDirectoryUrl(rawUrl) {
+  let parsed
+  try {
+    parsed = new URL(String(rawUrl ?? '').trim())
+  } catch {
+    throw Object.assign(new Error('目录 URL 格式无效'), { code: 'INVALID_DIRECTORY_URL' })
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw Object.assign(new Error(`目录 URL 协议不允许：${parsed.protocol}`), { code: 'UNSAFE_DIRECTORY_URL' })
+  }
+  if (parsed.username || parsed.password) {
+    throw Object.assign(new Error('目录 URL 不得包含内嵌账号密码'), { code: 'UNSAFE_DIRECTORY_URL' })
+  }
+  const host = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase()
+  const isPrivate =
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host === '::1' ||
+    host === '::' ||
+    host === '0.0.0.0' ||
+    host === 'metadata.google.internal' ||
+    host === 'metadata.goog' ||
+    host === 'fd00:ec2::254' ||
+    /^(fc|fd)[0-9a-f]{2}:/i.test(host) ||
+    /^fe[89ab][0-9a-f]:/i.test(host) ||
+    /^127\./.test(host) ||
+    /^10\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^169\.254\./.test(host) ||
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+    /^::ffff:(127\.|10\.|192\.168\.|169\.254\.|0\.)/i.test(host)
+  if (isPrivate) {
+    throw Object.assign(new Error(`禁止向本机/内网/元数据地址发起目录请求：${host}`), { code: 'UNSAFE_DIRECTORY_URL' })
+  }
+  return parsed.toString().replace(/\/+$/, '')
+}
+
 /** 向目录发请求；非 2xx 时把目录返回的 message 透传为错误。 */
 export async function directoryRequest(url, path, { method = 'GET', body, timeoutMs = REQUEST_TIMEOUT_MS, headers = {} } = {}) {
-  const res = await fetch(`${url}${path}`, {
+  const safeBase = assertPublicDirectoryUrl(url)
+  const res = await fetch(`${safeBase}${path}`, {
     method,
     headers: {
       ...(body ? { 'content-type': 'application/json' } : {}),
@@ -107,6 +152,7 @@ export async function directoryRequest(url, path, { method = 'GET', body, timeou
       ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
+    redirect: 'error',
     signal: AbortSignal.timeout(timeoutMs),
   })
   const data = await res.json().catch(() => ({
@@ -153,7 +199,8 @@ export function agentEndpointOf(merchant, storefrontUrl) {
 
 /**
  * 商家实际具备的协议（只是声明，不代表目录认证）：
- * dsh=商品卡与店头；a2a=Agent Card；utp=UTP Profile；gbz185=国标描述与工具清单；
+ * dsh=商品卡与店头；a2a=Agent Card；utp=UTP Profile；act=ACT 2.1 四域投影；
+ * ucp=Google UCP Profile；acp=OpenAI ACP Product Feed；gbz185=国标描述与工具清单；
  * mcp=商家侧 MCP 端点（dsh.mcp.enabled）；ai_pay=已连真实支付轨道。
  */
 export function protocolsOf(merchant) {
@@ -161,11 +208,54 @@ export function protocolsOf(merchant) {
   const wellKnown = merchant?.dsh?.well_known ?? {}
   if (wellKnown.agent_card !== false) out.add('a2a')
   if (merchant?.utp?.enabled !== false) out.add('utp')
+  if (wellKnown.act_profile !== false) out.add('act')
+  if (wellKnown.ucp !== false) out.add('ucp')
+  if (wellKnown.acp_feed !== false) out.add('acp')
   if (wellKnown.agent_description !== false) out.add('gbz185')
   if (merchant?.dsh?.mcp?.enabled === true) out.add('mcp')
   const rails = Array.isArray(merchant?.payments?.rails) ? merchant.payments.rails : []
   if (rails.some((r) => r?.kind && r.kind !== 'dry_run')) out.add('ai_pay')
   return [...out].filter((id) => PROTOCOL_IDS.has(id))
+}
+
+/** 推断三维正交分类中的 offer_type（显式配置优先，否则按在售商品类型推断）。 */
+export function inferOfferType(merchant) {
+  const explicit = merchant?.market?.offer_type
+  if (typeof explicit === 'string' && explicit) return explicit
+  const active = (Array.isArray(merchant?.catalog) ? merchant.catalog : []).filter((i) => i && i.status !== 'inactive')
+  if (active.length === 0) return null
+  if (active.some((i) => i.type === 'physical')) return 'physical_goods'
+  if (active.some((i) => i.type === 'digital' || i.type === 'subscription')) return 'digital_saas'
+  if (active.some((i) => i.type === 'service')) return 'professional_service'
+  return null
+}
+
+/** 推断三维正交分类中的 interaction_mode（显式配置优先，否则按能力档位推断）。 */
+export function inferInteractionMode(merchant) {
+  const explicit = merchant?.market?.interaction_mode
+  if (typeof explicit === 'string' && explicit) return explicit
+  const tier = merchant?.capabilities?.tier
+  if (tier === 'guided_sales') return 'rfq_quote'
+  if (tier === 'checkout_redirect' || tier === 'full_transaction') return 'direct_checkout'
+  return null
+}
+
+/** 生成目录侧 protocol_bindings 直连绑定表（仅当有公网 base URL 时输出）。 */
+export function protocolBindingsOf(merchant, storefrontUrl) {
+  const base = stripSlash(storefrontUrl || merchant?.dsh?.agent?.service_endpoint || merchant?.dsh?.agent?.public_base_url)
+  if (!base) return null
+  const mcpEnabled = merchant?.dsh?.mcp?.enabled === true
+  return {
+    a2a: `${base}/.well-known/agent-card.json`,
+    utp: `${base}/.well-known/utp`,
+    ucp: `${base}/.well-known/ucp`,
+    acp_feed: `${base}/feeds/acp.jsonl`,
+    act: `${base}/.well-known/act-profile.json`,
+    openapi: `${base}/openapi.json`,
+    llms_txt: `${base}/llms.txt`,
+    gbz185: `${base}/.well-known/agent-description.json`,
+    ...(mcpEnabled ? { mcp: `${base}/mcp` } : {}),
+  }
 }
 
 /**
@@ -177,7 +267,7 @@ export function gbz185PartsOf(merchant) {
   return parts.filter((id) => GBZ185_PART_IDS.has(id))
 }
 
-/** 组装注册请求体（0.5 字段；老目录会忽略不认识的字段）。 */
+/** 组装注册请求体（0.5 字段 + 3D 分类与 protocol_bindings；老目录会忽略不认识的字段）。 */
 export function registerBody({ merchant, storefrontUrl, categories = [], contact, agentEndpointUrl, protocols, gbz185Parts }) {
   const id = merchant?.dsh?.identity ?? {}
   const body = {
@@ -194,6 +284,14 @@ export function registerBody({ merchant, storefrontUrl, categories = [], contact
   if (typeof intro === 'string' && intro) body.description = intro
   if (typeof id.code === 'string' && id.code) body.identity_code = id.code
   if (typeof id.issuer === 'string' && id.issuer) body.identity_issuer = id.issuer
+  const offerType = inferOfferType(merchant)
+  if (offerType) body.offer_type = offerType
+  const primaryCategory = merchant?.market?.primary_category
+  if (typeof primaryCategory === 'string' && primaryCategory) body.primary_category = primaryCategory
+  const interactionMode = inferInteractionMode(merchant)
+  if (interactionMode) body.interaction_mode = interactionMode
+  const bindings = protocolBindingsOf(merchant, storefrontUrl)
+  if (bindings) body.protocol_bindings = bindings
   return body
 }
 

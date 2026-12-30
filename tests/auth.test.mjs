@@ -23,12 +23,16 @@ test('鉴权：购物卡下单不要求 Bearer（买家浏览器没有商家 key
   assert.equal(noKey.ok, true)
 })
 
-test('鉴权：管理面不接受任何绕道', () => {
-  const pub = authorize({ path: '/cards/x/order', method: 'GET', remote: '1.2.3.4' }, cfg)
+test('鉴权：管理面不接受任何绕道（含尾斜杠与默认 fail-closed）', () => {
+  const pub = authorize({ path: '/cards/demo-ebook', method: 'GET', remote: '1.2.3.4' }, cfg)
   assert.equal(pub.ok, true) // GET 卡 JSON 只读
   const admin = authorize({ path: '/overview', method: 'GET', remote: '1.2.3.4' }, { apiKey: 'k1', adminToken: null })
   assert.equal(admin.ok, false)
   assert.equal(admin.status, 403)
+  assert.equal(authorize({ path: '/overview/', method: 'GET', remote: '1.2.3.4' }, cfg).ok, false)
+  assert.equal(authorize({ path: '/orders/', method: 'GET', remote: '1.2.3.4' }, cfg).ok, false)
+  assert.equal(authorize({ path: '/catalog', method: 'GET', remote: '1.2.3.4' }, cfg).ok, false)
+  assert.equal(authorize({ path: '/unknown-secret', method: 'GET', remote: '1.2.3.4' }, cfg).ok, false)
 })
 
 test('鉴权：管理面本机免 token，公网必须 admin token', () => {

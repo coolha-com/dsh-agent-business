@@ -47,7 +47,7 @@ npm run selfcheck -- deploy/merchant.json
 
 ## 安全基线
 
-- `merchant.json` 以只读挂载（`:ro`）；账本、审计与 `secret.key` 持久化在 `merchant-data` Docker 卷中。
+- `merchant.json` 需可写挂载给 `merchant` 容器（供 `/admin` 保存上新、改价与支付轨道配置）；`bridge-alipay` 容器保持只读挂载（`:ro`）；账本、审计与 `secret.key` 持久化在 `merchant-data` Docker 卷中。
 - 购物卡下单凭 `card_token`（买家浏览器无需密钥）；`/mcp` 与 `/utp/*` 的写动作严格要求 `Authorization: Bearer $DSH_MERCHANT_API_KEY`。
 - 管理面（`/dsh-agent-business-api/overview`、`/orders`、`/refunds/*` 等）经 Caddy 反代后必须带 `Authorization: Bearer $DSH_ADMIN_TOKEN`。
 - 默认**不上架**任何中心化目录；需要被目录收录时再配置 `market` 块或使用 `extensions/agentbus-connector/cli.mjs`。

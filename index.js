@@ -35,8 +35,29 @@ export function apply(ctx, config = {}) {
 
   const runtime = createRuntime({ baseDir, config, approval })
 
-  for (const tool of buildToolDefs(runtime)) {
-    ctx.tools.register(tool)
+  const registeredToolNames = new Set()
+  const registerMissing = (defs) => {
+    for (const tool of defs) {
+      if (tool?.name && registeredToolNames.has(tool.name)) continue
+      ctx.tools.register(tool)
+      if (tool?.name) registeredToolNames.add(tool.name)
+    }
+  }
+  let liveToolsRegistered = runtime.mode === 'live'
+  registerMissing(buildToolDefs(runtime))
+
+  // 引导模式热切换到营业模式时，动态补齐 35+ 营业工具，无需重启宿主
+  if (typeof runtime.onRefresh === 'function') {
+    const offRefresh = runtime.onRefresh(() => {
+      if (runtime.mode === 'live' && !liveToolsRegistered) {
+        registerMissing(buildToolDefs(runtime))
+        liveToolsRegistered = true
+        ctx.logger?.info?.('[dsh-agent-business] 已热切换至营业模式并动态注册全部商家营业工具')
+      }
+    })
+    if (typeof ctx.effect === 'function') {
+      ctx.effect(() => offRefresh, 'dsh-agent-business: live tool hot-register')
+    }
   }
 
   // 商家后台管理面板的 HTTP API。webServer 可能晚于本插件就绪，

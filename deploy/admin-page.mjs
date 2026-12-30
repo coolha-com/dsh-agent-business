@@ -325,6 +325,10 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;padding:4px 0}
               '<div class="card"><div class="title" style="margin-bottom:8px">对外协议端点（给外部 AI / Agent 与支付网关）</div>'+
               renderEpRows([
                 ['商品卡目录',eps.catalog_json,true],
+                ['Google UCP Profile',eps.ucp_profile,true],
+                ['OpenAI ACP 商品流',eps.acp_feed_jsonl,true],
+                ['OpenAPI 3.1 规范',eps.openapi,true],
+                ['llms.txt 索引',eps.llms_txt,true],
                 ['A2A Agent Card',eps.agent_card,true],
                 ['UTP Profile',eps.utp_profile,true],
                 ['GB/Z 185 描述',eps.agent_description,true],
