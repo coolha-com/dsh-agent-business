@@ -80,7 +80,7 @@ A2A 规范形状，最少要有 `name` 与 `url`。推荐同时带 `skills[]` �
 
 ### 3.2 目录扩展 `GET /.well-known/agent-card.json` → `extensions[]`
 
-契约标识：`https://github.com/qinjiangban/dsh-agent-business/specs/directory-extension/0.3`
+契约标识：`https://github.com/coolha-com/dsh-agent-business/specs/directory-extension/0.3`
 
 字段见同目录 `directory-extension/0.3.md`。缺失时目录按 `null` / `[]` 处理，不影响收录。
 

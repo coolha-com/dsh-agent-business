@@ -250,4 +250,4 @@ AgentBus（商家注册 · 身份关联 · 能力描述 · 搜索发现 · 商�
 - **DSH Merchant**（DSH + dsh-agent-business）／**Other Merchants**（OpenClaw / Node.js / Python）
 - **Merchant-owned Infrastructure**：商品、订单、支付、数据库、履约
 
-> 原图位于 `C:/Agent/qinjiangban/github-code/智能体商家宣传资料/`（未入库，宣传物料目录）。
+> 原图存放在外部宣传物料目录（未入库）。

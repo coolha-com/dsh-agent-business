@@ -42,7 +42,7 @@
 ## 3. 现状快照
 
 - 版本 **0.3.0**，MIT，`type:module`，零运行时依赖，`engines.dsh >=0.2.2-rc.0 <0.3.0`
-- 安装：`dsh plugin --profile <name> add github:qinjiangban/dsh-agent-business#<commit>`
+- 安装：`dsh plugin --profile <name> add github:coolha-com/dsh-agent-business#<commit>`
 - 工具：25+ 商家工具（三档 tier 白名单）+ 4 市场工具（始终注册）+ bootstrap 引导
 - 测试：**70/70 通过**（`Remove-Item Env:DSH_MERCHANT_FILE` 后再跑，避免全局 env 劫持）
 - 商家后台 7 视图；购物卡协议 `dsh-product-card/1.0`；支付轨道 dry_run 已实现，支付宝 AI 付/微信 AI 支付/京东 A2P2/银联 APOP 为 kind 级占位

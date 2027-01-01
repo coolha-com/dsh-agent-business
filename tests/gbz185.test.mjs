@@ -83,7 +83,7 @@ test('Agent Card 目录扩展带核验状态；无身份码时不伪造状态', 
 
 test('智能体描述：功能 / 权限 / 服务范围 / 端点齐全且摘要稳定', () => {
   const desc = buildAgentDescription(merchant, { now: '2026-01-01T00:00:00.000Z' })
-  assert.equal(desc.schema, 'https://github.com/qinjiangban/dsh-agent-business/specs/agent-description/1.0')
+  assert.equal(desc.schema, 'https://github.com/coolha-com/dsh-agent-business/specs/agent-description/1.0')
   assert.equal(desc.functions.length, 6)
   assert.ok(desc.permissions.scopes.some((s) => s.scope === 'pay:initiate' && s.required === true))
   assert.equal(desc.service_scope.currency, 'CNY')

@@ -130,10 +130,10 @@ scripts/                    三个可执行脚本
 
 ## 作者
 
-Qin Jiangban（[@jiangban.eth](https://jiangban.eth.limo)）
+[Coolha](https://ai.coolha.com)
 
 ## 许可
 
 MIT License。完整条款见 `LICENSE.md`。
 
-© 2026 Qin Jiangban。
+© 2026 Coolha。

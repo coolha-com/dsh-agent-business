@@ -148,6 +148,7 @@ if (agentCard) {
   const list = Array.isArray(agentCard.extensions) ? agentCard.extensions : []
   const ext = list.find((e) => e && typeof e === 'object' && (
     e.uri === DIRECTORY_EXTENSION_URI ||
+    e.uri === 'https://github.com/qinjiangban/dsh-agent-business/specs/directory-extension/0.3' ||
     e.uri === 'https://ai.coolha.com/specs/dsh-agent-directory/0.3' ||
     // 向后兼容旧店头
     e.uri === 'https://agentbus.top/specs/dsh-agent-directory/0.3'

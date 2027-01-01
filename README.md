@@ -2,7 +2,9 @@
 
 **把一家店装进你的 dsh Agent。** 商品与报价、下单与收款、交付与履约、退款与争议、对外协议面与商家后台，一个插件全部给到；档案、账本、密钥都留在商家自己的环境里。
 
-`DSH 插件` · `MIT` · `零运行时依赖` · `249 项自动化测试` · `v0.4.0`
+`DSH 插件` · `MIT` · `零运行时依赖` · `249 项自动化测试` · `v0.4.0` · [Coolha](https://ai.coolha.com)
+
+由 **[Coolha](https://ai.coolha.com)** 开源维护（源码仓库：<https://github.com/coolha-com/dsh-agent-business>）。
 
 ---
 
@@ -36,7 +38,7 @@ dsh（DeepSeek Harness）里的 Agent 能聊天、能调工具，但离「能营
 ## 安装
 
 ```sh
-dsh plugin --profile <name> add github:qinjiangban/dsh-agent-business#<commit>
+dsh plugin --profile <name> add github:coolha-com/dsh-agent-business#<commit>
 ```
 
 零运行时依赖、免构建（纯 JS 直装）。兼容 DSH `0.2.2-rc.0 – 0.4.x`（React 18 / 19，Node `>=22`，CI 矩阵覆盖 Node 22 & 24）并显式声明 DSH 0.4 `webServer` `auth` 路由策略（公开/买家/带 Bearer 请求放行至插件校验，管理面保持 `required` 纵深防御）。装完重启或刷新工作区，右侧栏会出现「商家后台」。
@@ -221,7 +223,8 @@ npm run verify -- https://shop.example.com     # 按商家端点契约验收任�
 - [营业手册](docs/OPERATING.md) · [详细说明](docs/DETAIL.md)
 - 参考：[商家档案](docs/references/01-merchant-state.md) · [云端部署](docs/references/02-cloud-deploy.md) · [支付运行时](docs/references/03-payments-runtime.md) · [交付运行时](docs/references/04-fulfillment-runtime.md) · [A2A 互通](docs/references/05-a2a-interop.md) · [UTP 运行时](docs/references/06-utp-runtime.md) · [信任三元组](docs/references/07-trust-triplet.md) · [工具契约](docs/references/08-tool-contracts.md) · [UTP 一致性检查](docs/references/12-utp-conformance.md) · [lightvela 部署](docs/references/14-lightvela-deploy.md) · [快速开始](docs/references/15-quickstart.md) · [买家 Agent 路径](docs/references/16-buyer-agent.md) · [GB/Z 185 对齐](docs/references/17-gbz185-alignment.md) · [中国合规落地](docs/references/18-china-compliance.md) · [AIP/ACPs 接入](docs/references/19-aip-acps-integration.md)
 - 规范：`specs/merchant-endpoint-contract.md` · `specs/directory-extension/0.3.md` · `specs/tool-manifest/1.0.md`
+- 开源协作：[贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md)
 
 ## License
 
-MIT © Qin Jiangban
+MIT © Coolha

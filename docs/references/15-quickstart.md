@@ -9,7 +9,7 @@
 
 ```sh
 dsh plugin --profile desktop \
-add github:qinjiangban/dsh-agent-business
+add github:coolha-com/dsh-agent-business
 ```
 
 ### 第二步：跟你的 Agent 说一句话

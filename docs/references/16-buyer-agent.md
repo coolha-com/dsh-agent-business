@@ -54,7 +54,7 @@ GET https://shop.example.com/.well-known/agent-card.json
   "url": "https://shop.example.com",
   "skills": [ /* 每个商品一个 skill：名字、描述、标签 */ ],
   "extensions": [{
-    "uri": "https://github.com/qinjiangban/dsh-agent-business/specs/directory-extension/0.3",
+    "uri": "https://github.com/coolha-com/dsh-agent-business/specs/directory-extension/0.3",
     "dsh_catalog_url": "https://shop.example.com/dsh-agent-business-api/cards/catalog.json",
     "dsh_storefront_url": "https://shop.example.com/dsh-agent-business-api/storefront",
     "dsh_identity_code": null,

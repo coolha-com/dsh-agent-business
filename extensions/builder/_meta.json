@@ -4,7 +4,7 @@
   "version": "1.5.0",
   "license": "MIT",
   "description": "把一家商户从零改造成「机器可发现、可调用、可付款、可履约、可审计」的智能体商家，并编译成多平台可部署的商家 Agent 能力包。产出单一数据源、机器可读能力卡、UTP 六原语声明、工具契约、系统提示词、平台适配包、出厂测试与 Agent 就绪度评分。",
-  "author": "Qin Jiangban",
+  "author": "Coolha",
   "category": "business",
   "tags": [
     "智能体商家",

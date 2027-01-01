@@ -4,10 +4,14 @@
   "type": "module",
   "description": "DSH智能体商务插件：让 dsh Agent 成为商家云 Agent。商家自持源数据（merchant.json + 账本），对外以购物卡（网页/对话卡片）卖给人类客户、以 A2A/UTP 协议卖给 Agent 客户，支持收款核验、数字交付与售后。",
   "license": "MIT",
+  "author": "Coolha (https://ai.coolha.com)",
   "homepage": "https://ai.coolha.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/qinjiangban/dsh-agent-business.git"
+    "url": "https://github.com/coolha-com/dsh-agent-business.git"
+  },
+  "bugs": {
+    "url": "https://github.com/coolha-com/dsh-agent-business/issues"
   },
   "keywords": [
     "dsh",
@@ -21,7 +25,8 @@
     "ucp",
     "acp",
     "act",
-    "agent-payments"
+    "agent-payments",
+    "coolha"
   ],
   "main": "index.js",
   "icon": "icon.png",

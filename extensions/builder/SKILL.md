@@ -3,7 +3,7 @@ name: agent-merchant-builder
 displayName: 智能体商家创建器
 slug: agent-merchant-builder
 version: 1.5.0
-author: Qin Jiangban
+author: Coolha
 license: MIT
 language: zh-CN
 description: |

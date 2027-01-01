@@ -6,7 +6,7 @@
 ## 1. 安装与建档
 
 ```sh
-dsh plugin --profile <name> add github:qinjiangban/dsh-agent-business#<commit>
+dsh plugin --profile <name> add github:coolha-com/dsh-agent-business#<commit>
 ```
 
 插件在两个模式下工作：
