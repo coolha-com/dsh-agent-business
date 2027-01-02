@@ -17,42 +17,46 @@ export function renderStandaloneAdminHtml() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/dsh-agent-business-api/icon.svg">
 <title>DSH 商家后台</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#f5f6f8;--card:#fff;--text:#1b1b1f;--muted:#6b7280;--line:#e4e6eb;--accent:#c25708;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
-@media(prefers-color-scheme:dark){:root{--bg:#111214;--card:#1a1c20;--text:#f3f4f6;--muted:#9ca3af;--line:#2b2e35}}
-body{font:13.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;background:var(--bg);color:var(--text)}
+:root{--bg:#f5f5f7;--card:#ffffff;--subtle:rgba(120,120,128,.08);--text:#1d1d1f;--muted:rgba(29,29,31,.62);--line:rgba(0,0,0,.085);--accent:#c8f237;--accent-hover:#b5e022;--accent-fg:#13200a;--accent-text:#4e6b00;--accent-soft:rgba(163,199,0,.14);--accent-border:rgba(115,143,0,.28);--ok:#1e7e34;--warn:#b26b00;--bad:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0d0d0f;--card:#1c1c1e;--subtle:rgba(255,255,255,.06);--text:#f5f5f7;--muted:rgba(255,255,255,.62);--line:rgba(255,255,255,.1);--accent-text:#c8f237;--accent-soft:rgba(200,242,55,.15);--accent-border:rgba(200,242,55,.32);--ok:#30d158;--warn:#ff9f0a;--bad:#ff6961}}
+body{font:13.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
 .wrap{max-width:1080px;margin:0 auto;padding:18px 16px 56px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px}
-.logo{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--accent-fg);display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:inset 0 0 0 1px rgba(19,32,10,.12)}
 .title{font-size:16px;font-weight:650}
 .sub{font-size:12px;color:var(--muted)}
-.tabs,.seg{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px;background:var(--card);padding:4px;border:1px solid var(--line);border-radius:10px}
+.tabs,.seg{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px;background:var(--card);padding:4px;border:1px solid var(--line);border-radius:12px}
 .seg{display:inline-flex}
-.tab,.sb{border:none;background:transparent;color:var(--muted);padding:6px 13px;border-radius:7px;font-size:12.5px;font-weight:500;cursor:pointer}
-.tab.on,.sb.on{background:var(--accent);color:#fff}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.tab,.sb{border:none;background:transparent;color:var(--muted);padding:6px 13px;border-radius:8px;font-size:12.5px;font-weight:500;cursor:pointer}
+.tab.on,.sb.on{background:var(--accent);color:var(--accent-fg);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 16px rgba(0,0,0,.03),0 1px 2px rgba(0,0,0,.02)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
 .kpi-l{font-size:12px;color:var(--muted)}.kpi-v{font-size:23px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
 .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .row:last-child{border-bottom:none}
 .btn{height:30px;padding:0 11px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:4px;text-decoration:none}
-.btn-p{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:hover{border-color:var(--accent-border);background:var(--accent-soft);color:var(--accent-text)}
+.btn-p{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.btn-p:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:var(--accent-fg)}
 .btn-d{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
 .inp,.sel{height:32px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:12.5px;width:100%}
+.inp:focus,.sel:focus{outline:none;border-color:var(--accent-border);box-shadow:0 0 0 3px var(--accent-soft)}
 .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:8px 0}
 .fl{font-size:11.5px;color:var(--muted);margin-bottom:3px}
 .mono{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--muted);word-break:break-all}
 .login{max-width:420px;margin:72px auto}
 .err{color:var(--bad);font-size:12.5px}
 .ok{color:var(--ok);font-size:12.5px}
-.badge{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.badge{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--accent-soft);color:var(--accent-text);border:1px solid var(--accent-border)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .thumb{width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:8px;border:1px solid var(--line)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1b1f;color:#fff;padding:8px 16px;border-radius:999px;font-size:12.5px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:99}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1c1c1e;color:#f5f5f7;padding:8px 16px;border-radius:999px;font-size:12.5px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:99;border:1px solid rgba(200,242,55,.28)}
 details summary{cursor:pointer;font-weight:600;font-size:13px;padding:4px 0}
 .note{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6}
 </style>

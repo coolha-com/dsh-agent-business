@@ -2,7 +2,7 @@
 
 **把一家店装进你的 dsh Agent。** 商品与报价、下单与收款、交付与履约、退款与争议、对外协议面与商家后台，一个插件全部给到；档案、账本、密钥都留在商家自己的环境里。
 
-`DSH 插件` · `MIT` · `零运行时依赖` · `249 项自动化测试` · `v0.4.0` · [Coolha](https://ai.coolha.com)
+`DSH 插件` · `MIT` · `零运行时依赖` · `250 项自动化测试` · `v0.4.0` · [Coolha](https://ai.coolha.com)
 
 由 **[Coolha](https://ai.coolha.com)** 开源维护（源码仓库：<https://github.com/coolha-com/dsh-agent-business>）。
 
@@ -203,7 +203,7 @@ scripts/                 validate / compile / verify-merchant / selfcheck-gbz185
 ## 校验与测试
 
 ```sh
-npm test                       # 249 项自动化测试（node --test，不依赖 dsh 包）
+npm test                       # 250 项自动化测试（node --test，不依赖 dsh 包）
 npm run check                  # 全量语法检查
 npm run validate -- <merchant.json>
 npm run compile -- <merchant.json> dist

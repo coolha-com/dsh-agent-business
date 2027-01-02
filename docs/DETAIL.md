@@ -106,7 +106,7 @@
 - 右侧栏 tab「商家后台」，React 组件注入，无外部依赖；数据来自同源 `/dsh-agent-business-api/*`；
 - 6 个一级视图 + 页内分段切换（无重复入口、无原生阻塞弹窗）：概览（含待处理议价）、商品（主图/筛选/搜索/编辑）、订单（订单 + 主动查单同步 + 支付宝关单 + 导出 CSV / 议价 / 收款与回调 / 交付进度 + 在线更新物流）、售后（退款 + 导出 CSV / 争议 / 工单）、流水（按类筛选 + 导出 CSV）、配置（合并原设置与接入：收款含支付宝 `sandbox` / `return_url` / `bridge_url` / **「一键体检」** `POST /setup/alipay-test` 与可选微信支付 v3 表单 / 风控与通知 / 营销与运费 / 协议与目录含 `/a2a` 与 ACT 2.1 Profile）；引导态支持表单快速开店（`POST /setup/create`）；独立部署额外提供与右侧栏对齐的 `GET /admin` 管理页、`GET /` 自动重定向到店铺页与优雅停机；
 - 响应式：容器 < 860px 用横向滚动标签条 + 单列卡片；≥ 860px 自动切换左侧分组导航 + 内容区；
-- 主题：中性色与状态色走宿主 `--dsw-alias-*` 令牌（亮 / 暗自动），品牌强调色固定为 `#c25708`；
+- 主题：中性色与状态色走宿主 `--dsw-alias-*` 令牌（亮 / 暗自动），品牌色对齐 `ai.coolha.com` Coolha 荧光绿（`#C8F237` / 深色前景 `#13200A` / 浅色可读文本 `#4E6B00`）；
 - 概览每 5 秒、当前可见分段每 10 秒按需刷新；「重读档案」热重载 `merchant.json`；设置与支付轨道保存后均原子写盘并热刷新，复制与成功提示就地/浮动展示不推挤页面。
 
 ### 3.10 审计与隐私
@@ -155,13 +155,13 @@ docs/                    营业手册与 16 篇运行期参考
 specs/                   Runtime 无关契约（端点 / 目录扩展 / 描述 / 工具清单）
 extensions/              造店内核、造店 MCP、独立目录连接器、支付宝/微信桥接器
 scripts/                 校验 / 编译 / 验收 / 自检
-tests/                   node --test 回归（249 项）
+tests/                   node --test 回归（250 项）
 ```
 
 ## 7. 测试与校验
 
 ```sh
-npm test                                        # 249 项
+npm test                                        # 250 项
 npm run check                                   # 全量语法检查
 npm run validate -- examples/merchant.example.json
 npm run compile -- examples/merchant.example.json dist

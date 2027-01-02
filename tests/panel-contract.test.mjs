@@ -136,3 +136,97 @@ test('面板 tab 与交互约束完整：6 个一级视图 + 二级分段 + 无�
   assert.equal(src.includes('window.confirm('), false, '不应使用原生 window.confirm，请使用 InlineConfirm')
   assert.equal(src.includes('"完成接入"'), false, '顶栏不应重复放置「完成接入」主按钮')
 })
+
+test('DSH 0.4.1 客户端契约：Guide BrandIcon 遵循 size、注册 tab/title 双插槽、使用 data-ds-dark-theme', async () => {
+  const src = readFileSync(join(here, '..', 'client.js'), 'utf8')
+  assert.ok(src.includes('body[data-ds-dark-theme] .mam-panel'))
+  assert.equal(src.includes('@media (prefers-color-scheme: dark)'), false, 'client.js 不应按 OS 暗色无条件覆盖 DSH 宿主主题')
+  assert.ok(src.includes('sidebar.right.pane.tab.title'))
+  assert.ok(src.includes('icon: BrandIcon'))
+
+  const vm = await import('node:vm')
+  let loaded = null
+  const sandbox = {
+    window: {
+      __ModuleLoader__: {
+        load(mod) { loaded = mod },
+      },
+    },
+    document: { baseURI: 'https://dsh.local/' },
+    sessionStorage: { getItem: () => '', setItem() {}, removeItem() {} },
+    console,
+  }
+  vm.runInNewContext(src, sandbox, { filename: 'client.js' })
+  assert.ok(loaded && typeof loaded.factory === 'function')
+
+  const Fragment = Symbol('Fragment')
+  const fakeReact = {
+    Fragment,
+    createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
+    useEffect: () => {},
+    useState: (init) => [typeof init === 'function' ? init() : init, () => {}],
+    useRef: (init) => ({ current: init }),
+  }
+  const mod = loaded.factory((id) => {
+    if (id === 'react') return fakeReact
+    throw new Error(`Unexpected require: ${id}`)
+  })
+  assert.equal(mod.name, 'dsh-agent-business')
+  assert.deepEqual([...mod.inject], ['slots', 'sidebarRightTabs'])
+
+  const tabDisposed = []
+  const slotRegistered = []
+  const slotDisposed = []
+  const effects = []
+  let tabDef = null
+  const fakeCtx = {
+    get: (name) => (name === 'sidebarRightTabs'
+      ? {
+          register: (def) => {
+            tabDef = def
+            return () => tabDisposed.push(def.id)
+          },
+        }
+      : undefined),
+    slots: {
+      inject: (slotName, cb) => cb(),
+      register: (spec, comp) => {
+        slotRegistered.push({ spec, comp })
+        return () => slotDisposed.push(spec.name)
+      },
+    },
+    effect: (fn, label) => {
+      const dispose = fn()
+      effects.push({ label, dispose })
+      return dispose
+    },
+  }
+
+  mod.apply(fakeCtx)
+  assert.equal(effects.length, 3)
+  assert.ok(tabDef)
+  assert.equal(typeof tabDef.guide[0].icon, 'function')
+
+  // BrandIcon 遵循 DSH 0.4.1 IconProps.size，未挂载面板样式前也不溢出 26px 胶囊
+  const icon22 = tabDef.guide[0].icon({ size: 22 })
+  assert.equal(icon22.type, 'img')
+  assert.equal(icon22.props.width, 22)
+  assert.equal(icon22.props.height, 22)
+  assert.equal(icon22.props.style.width, '22px')
+  assert.equal(icon22.props.style.height, '22px')
+
+  const bodySlot = slotRegistered.find((s) => s.spec.name === 'sidebar.right.pane.tab')
+  const titleSlot = slotRegistered.find((s) => s.spec.name === 'sidebar.right.pane.tab.title')
+  assert.ok(bodySlot && typeof bodySlot.comp === 'function')
+  assert.ok(titleSlot && typeof titleSlot.comp === 'function')
+
+  const titleEl = titleSlot.comp({ useTabInfo: () => ({ tab: { title: '商家后台' } }) })
+  assert.equal(titleEl.type, Fragment)
+  assert.equal(titleEl.children[0].props.size, 16)
+  assert.equal(titleEl.children[1].children[0], '商家后台')
+
+  // 全部 3 个 effect disposer 正常卸载
+  for (const e of effects) e.dispose()
+  assert.deepEqual(tabDisposed, ['dsh-agent-business-admin'])
+  assert.deepEqual(slotDisposed, ['sidebar.right.pane.tab', 'sidebar.right.pane.tab.title'])
+})
